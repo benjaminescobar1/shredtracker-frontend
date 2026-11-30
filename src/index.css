@@ -144,3 +144,213 @@ nav button:hover {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Workout weight adjustment controls */
+.weight-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.weight-controls button {
+  padding: 6px 12px;
+  font-size: 14px;
+  background-color: #475569;
+}
+
+.weight-controls button:hover {
+  background-color: #334155;
+}
+
+/* Hide default number input arrows */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+/* Workout history */
+.workout-history {
+  margin-top: 40px;
+}
+
+.workout-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.workout-card h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.workout-notes {
+  color: #64748b;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.workout-exercise {
+  border-top: 1px solid #e2e8f0;
+  padding: 16px 0;
+}
+
+.exercise-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.exercise-heading h4 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.exercise-volume {
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.workout-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.workout-table th,
+.workout-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.workout-table th {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.workout-total {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 16px;
+  margin-top: 8px;
+}
+
+.workout-total p {
+  margin: 0 0 4px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.workout-total strong {
+  color: #166534;
+  font-size: 28px;
+}
+/* Workout action buttons */
+.workout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.workout-actions .delete-button {
+  background-color: transparent;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+}
+
+.workout-actions .delete-button:hover {
+  background-color: #fef2f2;
+}
+
+.workout-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Cancel workout editing */
+.workout-actions .cancel-button {
+  background-color: #64748b;
+  color: #ffffff;
+}
+
+.workout-actions .cancel-button:hover {
+  background-color: #475569;
+}
+
+/* Workout Performance and Comparisons */
+
+.exercise-performance {
+  background-color: #f8fafc;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.volume-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comparison-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.comparison-row span {
+  color: #64748b;
+}
+
+.positive-change {
+  color: #166534;
+}
+
+.negative-change {
+  color: #dc2626;
+}
+
+.neutral-change {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.personal-record {
+  background-color: #fefce8;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+  color: #854d0e;
+}
+
+.personal-record p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.workout-comparison {
+  background-color: #f8fafc;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 16px;
+}
+
+.workout-comparison h4 {
+  margin: 0 0 12px;
+}
