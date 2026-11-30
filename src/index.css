@@ -81,3 +81,66 @@ input:focus-visible {
 .error {
   color: #b42318;
 }
+
+/* Navigation logout button */
+nav button {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+nav button:hover {
+  background: none;
+  color: #38bdf8;
+}
+
+/* Authentication cards */
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  margin: 30px auto;
+  padding: 30px;
+  background-color: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.auth-card h1 {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-card label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+.auth-card button {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.auth-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
