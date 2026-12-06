@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useRef } from 'react';
 import { Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import { apiRequest } from './services/api';
 
@@ -12,6 +13,9 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const logoutDialog = useRef(null);
 
   useEffect(() => {
     async function checkSession() {
@@ -28,8 +32,21 @@ function App() {
     checkSession();
   }, []);
 
+  // Open the logout confirmation popup
+  function openLogoutDialog() {
+    setError('');
+    logoutDialog.current?.showModal();
+  }
+
+  // Cancel logout
+  function cancelLogout() {
+    logoutDialog.current?.close();
+  }
+
+  // End the session after confirmation
   async function handleLogout() {
     setError('');
+    setLoggingOut(true);
 
     try {
       const response = await apiRequest('/api/session', {
@@ -41,9 +58,12 @@ function App() {
         return;
       }
 
+      logoutDialog.current?.close();
       setIsAuthenticated(false);
     } catch (error) {
       setError('Unable to connect to the server');
+    } finally {
+      setLoggingOut(false);
     }
   }
 
@@ -62,7 +82,7 @@ function App() {
               <NavLink to="/">Dashboard</NavLink> |{' '}
               <NavLink to="/workouts">Workouts</NavLink> |{' '}
               <NavLink to="/weight">Weight Tracking</NavLink> |{' '}
-              <button onClick={handleLogout}>Logout</button>
+              <button onClick={openLogoutDialog}>Logout</button>
             </>
           ) : (
             <>
@@ -79,17 +99,29 @@ function App() {
         <Routes>
           <Route
             path="/"
-            element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" replace />}
+            element={
+              isAuthenticated
+                ? <Dashboard />
+                : <Navigate to="/login" replace />
+            }
           />
 
           <Route
             path="/workouts"
-            element={isAuthenticated ? <Workouts /> : <Navigate to="/login" replace />}
+            element={
+              isAuthenticated
+                ? <Workouts />
+                : <Navigate to="/login" replace />
+            }
           />
 
           <Route
             path="/weight"
-            element={isAuthenticated ? <WeightTracking /> : <Navigate to="/login" replace />}
+            element={
+              isAuthenticated
+                ? <WeightTracking />
+                : <Navigate to="/login" replace />
+            }
           />
 
           <Route
@@ -111,6 +143,49 @@ function App() {
           />
         </Routes>
       </main>
+
+      <dialog
+        ref={logoutDialog}
+        className="logout-modal"
+        aria-labelledby="logout-title"
+        aria-describedby="logout-description"
+        onCancel={(event) => {
+          if (loggingOut) {
+            event.preventDefault();
+          }
+        }}
+      >
+        <h2 id="logout-title">Confirm Logout</h2>
+
+        <p id="logout-description">
+          Are you sure you want to log out of ShredTracker?
+        </p>
+
+        {error && (
+          <p className="logout-error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="logout-modal-actions">
+          <button
+            className="logout-cancel-button"
+            onClick={cancelLogout}
+            disabled={loggingOut}
+            autoFocus
+          >
+            Cancel
+          </button>
+
+          <button
+            className="logout-confirm-button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+          >
+            {loggingOut ? 'Logging out...' : 'Log Out'}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }
