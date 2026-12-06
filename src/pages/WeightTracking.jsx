@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
+import WeightHistoryChart from '../components/WeightHistoryChart';
 
 function getToday() {
   const today = new Date();
@@ -357,6 +358,11 @@ function WeightTracking() {
         ) : (
           <p>Set a weight-loss goal to begin tracking your progress.</p>
         )}
+      </section>
+
+      <section className="weight-card">
+        <h2>Weight History Chart</h2>
+        <WeightHistoryChart entries={entries} />
       </section>
 
       <section className="weight-card">
