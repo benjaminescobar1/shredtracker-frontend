@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../services/api';
 import WeightHistoryChart from '../components/WeightHistoryChart';
@@ -63,6 +62,14 @@ function WeightTracking() {
       .finally(() => setLoading(false));
   }, []);
 
+  // Identify the protected starting weight using the saved goal
+  function isStartingWeight(date) {
+    return Boolean(
+      progress?.start_date &&
+      date.slice(0, 10) === progress.start_date.slice(0, 10)
+    );
+  }
+
   function resetEntryForm() {
     setEntryDate(getToday());
     setWeight('');
@@ -73,6 +80,14 @@ function WeightTracking() {
     event.preventDefault();
     setError('');
     setSuccess('');
+
+    if (isStartingWeight(entryDate)) {
+      setError(
+        'Starting weight can only be modified through the Weight-Loss Goal.'
+      );
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -104,6 +119,14 @@ function WeightTracking() {
   }
 
   function editEntry(entry) {
+    if (isStartingWeight(entry.entry_date)) {
+      setSuccess('');
+      setError(
+        'Starting weight can only be modified through the Weight-Loss Goal.'
+      );
+      return;
+    }
+
     setEditingId(entry.weight_entry_id);
     setEntryDate(entry.entry_date.slice(0, 10));
     setWeight(entry.weight_lb);
@@ -114,6 +137,18 @@ function WeightTracking() {
   }
 
   async function deleteEntry(id) {
+    const entry = entries.find(
+      (item) => item.weight_entry_id === id
+    );
+
+    if (entry && isStartingWeight(entry.entry_date)) {
+      setSuccess('');
+      setError(
+        'Starting weight can only be modified through the Weight-Loss Goal.'
+      );
+      return;
+    }
+
     if (!window.confirm('Delete this weight reading?')) {
       return;
     }
@@ -162,6 +197,7 @@ function WeightTracking() {
         })
       });
 
+      resetEntryForm();
       setSuccess('Weight-loss goal saved successfully.');
       await loadWeightData();
     } catch (err) {
@@ -315,9 +351,13 @@ function WeightTracking() {
               </div>
 
               <div>
-                <span>Weight Lost</span>
+                <span>
+                  {progress.weight_lost_lb < 0
+                    ? 'Weight Gained'
+                    : 'Weight Lost'}
+                </span>
                 <strong>
-                  {formatWeight(progress.weight_lost_lb)} lbs
+                  {formatWeight(Math.abs(progress.weight_lost_lb))} lbs
                 </strong>
               </div>
 
@@ -387,26 +427,32 @@ function WeightTracking() {
                     <td>{entry.entry_date.slice(0, 10)}</td>
                     <td>{formatWeight(entry.weight_lb)}</td>
                     <td>
-                      <div className="weight-actions">
-                        <button
-                          type="button"
-                          onClick={() => editEntry(entry)}
-                          disabled={saving}
-                        >
-                          Edit
-                        </button>
+                      {isStartingWeight(entry.entry_date) ? (
+                        <span title="Modify through Weight-Loss Goal">
+                          Starting Weight
+                        </span>
+                      ) : (
+                        <div className="weight-actions">
+                          <button
+                            type="button"
+                            onClick={() => editEntry(entry)}
+                            disabled={saving}
+                          >
+                            Edit
+                          </button>
 
-                        <button
-                          type="button"
-                          className="weight-delete"
-                          onClick={() =>
-                            deleteEntry(entry.weight_entry_id)
-                          }
-                          disabled={saving}
-                        >
-                          Delete
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            className="weight-delete"
+                            onClick={() =>
+                              deleteEntry(entry.weight_entry_id)
+                            }
+                            disabled={saving}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
