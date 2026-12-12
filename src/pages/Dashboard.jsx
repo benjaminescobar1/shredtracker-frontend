@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../services/api';
@@ -369,7 +368,7 @@ function Dashboard() {
           </section>
 
           <section className="dashboard-card">
-            <h2>Weight History</h2>
+            <h2>Weight-Loss History Chart</h2>
 
             <WeightHistoryChart entries={readings} />
 

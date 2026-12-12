@@ -401,12 +401,12 @@ function WeightTracking() {
       </section>
 
       <section className="weight-card">
-        <h2>Weight History Chart</h2>
+        <h2>Weight-Loss History Chart</h2>
         <WeightHistoryChart entries={entries} />
       </section>
 
       <section className="weight-card">
-        <h2>Weight History</h2>
+        <h2>Weight-Loss History</h2>
 
         {entries.length === 0 ? (
           <p>No weight readings recorded yet.</p>
