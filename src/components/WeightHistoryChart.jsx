@@ -1,24 +1,37 @@
-
 import {
+  ResponsiveContainer,
   LineChart,
   Line,
+  CartesianGrid,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
+  Tooltip
 } from 'recharts';
 
-function WeightHistoryChart({ entries }) {
-  const chartData = entries
-    .map((entry) => ({
+function WeightHistoryChart({ entries = [] }) {
+  const chartData = [...entries]
+    .sort((first, second) =>
+      first.entry_date.localeCompare(second.entry_date)
+    )
+    .map(entry => ({
       date: entry.entry_date.slice(0, 10),
       weight: Number(entry.weight_lb)
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    }));
+
+  function formatDate(date) {
+    return new Date(`${date}T00:00:00`)
+      .toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+      });
+  }
 
   if (chartData.length === 0) {
-    return <p>No weight readings available to display.</p>;
+    return (
+      <p>
+        Log your weight to start tracking your progress.
+      </p>
+    );
   }
 
   return (
@@ -26,43 +39,60 @@ function WeightHistoryChart({ entries }) {
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={chartData}
-          margin={{ top: 15, right: 20, bottom: 10, left: 0 }}
+          margin={{
+            top: 15,
+            right: 20,
+            left: 0,
+            bottom: 10
+          }}
         >
           <CartesianGrid
-            strokeDasharray="3 3"
             stroke="#404040"
+            strokeDasharray="3 3"
           />
 
           <XAxis
             dataKey="date"
+            tickFormatter={formatDate}
             stroke="#b3b3b3"
-            tickFormatter={(date) => date.slice(5)}
+            tick={{ fontSize: 12 }}
           />
 
           <YAxis
-            stroke="#b3b3b3"
             domain={['auto', 'auto']}
+            stroke="#b3b3b3"
+            tick={{ fontSize: 12 }}
             unit=" lbs"
-            width={80}
+            width={75}
           />
 
           <Tooltip
+            labelFormatter={formatDate}
+            formatter={value => [
+              `${value} lbs`,
+              'Weight'
+            ]}
             contentStyle={{
               backgroundColor: '#1a1a1a',
-              border: '1px solid #555',
-              borderRadius: '8px'
+              border: '1px solid #555555',
+              borderRadius: '8px',
+              color: '#f5f5f5'
             }}
-            labelStyle={{ color: '#ffffff' }}
-            formatter={(value) => [`${value} lbs`, 'Weight']}
+            labelStyle={{
+              color: '#f5f5f5'
+            }}
+            itemStyle={{
+              color: '#60a5fa'
+            }}
           />
 
           <Line
-            type="linear"
+            type="monotone"
             dataKey="weight"
             stroke="#60a5fa"
             strokeWidth={3}
-            dot={{ r: 5, fill: '#60a5fa' }}
-            activeDot={{ r: 7 }}
+            dot={{ r: 4 }}
+            activeDot={{ r: 6 }}
           />
         </LineChart>
       </ResponsiveContainer>

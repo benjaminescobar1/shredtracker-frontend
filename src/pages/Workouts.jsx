@@ -2,31 +2,44 @@ import { useState, useEffect } from 'react';
 import { apiRequest } from '../services/api';
 import WorkoutHistory from '../components/WorkoutHistory';
 
+function createSet() {
+  return {
+    id: crypto.randomUUID(),
+    repetitions: '',
+    weight_lb: ''
+  };
+}
+
+function createExercise() {
+  return {
+    id: crypto.randomUUID(),
+    exercise_id: '',
+    sets: [createSet()]
+  };
+}
+
+function getTodayDate() {
+  const today = new Date();
+
+  today.setMinutes(
+    today.getMinutes() - today.getTimezoneOffset()
+  );
+
+  return today.toISOString().slice(0, 10);
+}
+
 function Workouts() {
+  const [activeView, setActiveView] = useState('log');
   const [exercises, setExercises] = useState([]);
-
-  // Get today's local date
-  function getTodayDate() {
-    const today = new Date();
-
-    return new Date(
-      today.getTime() - today.getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
-  }
-
   const [workoutDate, setWorkoutDate] = useState(getTodayDate);
   const [notes, setNotes] = useState('');
-  const [sets, setSets] = useState([
-    { exercise_id: '', repetitions: '', weight_lb: '' }
-  ]);
-
+  const [groups, setGroups] = useState(() => [createExercise()]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [editingId, setEditingId] = useState(null);
 
-  // Load exercises from the backend
   useEffect(() => {
     async function loadExercises() {
       try {
@@ -34,122 +47,183 @@ function Workouts() {
         const data = await response.json();
 
         if (!response.ok) {
-          setError(data.error || 'Failed to load exercises');
-          return;
+          throw new Error(data.error || 'Failed to load exercises');
         }
 
         setExercises(data);
       } catch (error) {
-        setError('Unable to connect to the server');
+        setError(error.message);
       }
     }
 
     loadExercises();
   }, []);
 
-  // Update an individual exercise set
-  function updateSet(index, field, value) {
-    setSets(previousSets =>
-      previousSets.map((set, i) =>
-        i === index ? { ...set, [field]: value } : set
+  function updateExercise(groupId, exerciseId) {
+    setGroups(previous =>
+      previous.map(group =>
+        group.id === groupId
+          ? { ...group, exercise_id: exerciseId }
+          : group
       )
     );
   }
 
-  // Adjust weight using common gym weight increments
-  function adjustWeight(index, amount) {
-    setSets(previousSets =>
-      previousSets.map((set, i) => {
-        if (i !== index) return set;
-
-        const currentWeight = Number(set.weight_lb) || 0;
-
-        const newWeight = Math.min(
-          9999.99,
-          Math.max(0, currentWeight + amount)
-        );
-
-        return {
-          ...set,
-          weight_lb: Number(newWeight.toFixed(2))
-        };
-      })
+  function updateSet(groupId, setId, field, value) {
+    setGroups(previous =>
+      previous.map(group =>
+        group.id === groupId
+          ? {
+              ...group,
+              sets: group.sets.map(set =>
+                set.id === setId
+                  ? { ...set, [field]: value }
+                  : set
+              )
+            }
+          : group
+      )
     );
   }
 
-  // Add another exercise set
-  function addSet() {
-    setSets(previousSets => [
-      ...previousSets,
-      {
-        exercise_id: previousSets.at(-1).exercise_id,
-        repetitions: '',
-        weight_lb: ''
-      }
-    ]);
-  }
-
-  // Remove an exercise set
-  function removeSet(index) {
-    setSets(previousSets =>
-      previousSets.filter((set, i) => i !== index)
+  function addSet(groupId) {
+    setGroups(previous =>
+      previous.map(group =>
+        group.id === groupId
+          ? { ...group, sets: [...group.sets, createSet()] }
+          : group
+      )
     );
   }
 
-  // Reset the workout form
+  function removeSet(groupId, setId) {
+    setGroups(previous =>
+      previous.map(group =>
+        group.id === groupId && group.sets.length > 1
+          ? {
+              ...group,
+              sets: group.sets.filter(set => set.id !== setId)
+            }
+          : group
+      )
+    );
+  }
+
+  function addExercise() {
+    setGroups(previous => [...previous, createExercise()]);
+  }
+
+  function removeExercise(groupId) {
+    setGroups(previous =>
+      previous.length > 1
+        ? previous.filter(group => group.id !== groupId)
+        : previous
+    );
+  }
+
   function resetForm() {
     setEditingId(null);
     setWorkoutDate(getTodayDate());
     setNotes('');
-    setSets([
-      { exercise_id: '', repetitions: '', weight_lb: '' }
-    ]);
+    setGroups([createExercise()]);
   }
 
-  // Load an existing workout into the form
-  function editWorkout(workout) {
-    if (saving) return;
-
-    setError('');
-    setSuccess('');
-
-    setEditingId(workout.workout_id);
-    setWorkoutDate(workout.workout_date.slice(0, 10));
-    setNotes(workout.notes || '');
-
-    setSets(
-      workout.sets.map(set => ({
-        exercise_id: String(set.exercise_id),
-        repetitions: String(set.repetitions),
-        weight_lb: String(set.weight_lb)
-      }))
-    );
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  }
-
-  // Cancel editing
-  function cancelEdit() {
+  function cancelWorkout() {
     resetForm();
     setError('');
     setSuccess('');
   }
 
-  // Handle successful workout deletion
+  function changeView(view) {
+    if (saving || view === activeView) return;
+
+    setActiveView(view);
+    setError('');
+    setSuccess('');
+  }
+
+  function hasUnfinishedWorkout() {
+    return (
+      editingId !== null ||
+      workoutDate !== getTodayDate() ||
+      notes.trim() !== '' ||
+      groups.length > 1 ||
+      groups.some(group =>
+        group.exercise_id !== '' ||
+        group.sets.length > 1 ||
+        group.sets.some(set =>
+          set.weight_lb !== '' ||
+          set.repetitions !== ''
+        )
+      )
+    );
+  }
+
+  function editWorkout(workout) {
+    if (saving) return;
+
+    if (editingId === workout.workout_id) {
+      setActiveView('log');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (
+      hasUnfinishedWorkout() &&
+      !window.confirm(
+        'You have an unfinished workout. Replace it with this workout?'
+      )
+    ) {
+      return;
+    }
+
+    setError('');
+    setSuccess('');
+    setEditingId(workout.workout_id);
+    setWorkoutDate(workout.workout_date.slice(0, 10));
+    setNotes(workout.notes || '');
+
+    const groupedSets = new Map();
+
+    workout.sets.forEach(set => {
+      const exerciseId = String(set.exercise_id);
+
+      if (!groupedSets.has(exerciseId)) {
+        groupedSets.set(exerciseId, {
+          id: crypto.randomUUID(),
+          exercise_id: exerciseId,
+          sets: []
+        });
+      }
+
+      groupedSets.get(exerciseId).sets.push({
+        id: crypto.randomUUID(),
+        repetitions: String(set.repetitions),
+        weight_lb: String(set.weight_lb)
+      });
+    });
+
+    setGroups(
+      groupedSets.size > 0
+        ? Array.from(groupedSets.values())
+        : [createExercise()]
+    );
+
+    setActiveView('log');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function handleDelete(workoutId) {
     if (editingId === workoutId) {
       resetForm();
     }
 
     setError('');
-    setSuccess('Workout deleted successfully!');
+    setSuccess('Workout deleted successfully.');
     setRefreshKey(previous => previous + 1);
   }
 
-  // Create or update a workout
   async function saveWorkout(event) {
     event.preventDefault();
 
@@ -159,70 +233,98 @@ function Workouts() {
     setSuccess('');
     setSaving(true);
 
-    const setCounts = {};
-
-    const workoutData = {
-      workout_date: workoutDate,
-      notes: notes.trim() || null,
-      sets: sets.map(set => {
-        const exerciseId = Number(set.exercise_id);
-
-        setCounts[exerciseId] =
-          (setCounts[exerciseId] || 0) + 1;
-
-        return {
-          exercise_id: exerciseId,
-          set_number: setCounts[exerciseId],
-          repetitions: Number(set.repetitions),
-          weight_lb: Number(set.weight_lb)
-        };
-      })
-    };
-
     try {
-      // Use PUT when editing and POST when creating
-      const isEditing = editingId !== null;
+      const setCounts = {};
 
-      const endpoint = isEditing
+      const sets = groups.flatMap(group =>
+        group.sets.map(set => {
+          const exerciseId = Number(group.exercise_id);
+
+          setCounts[exerciseId] =
+            (setCounts[exerciseId] || 0) + 1;
+
+          return {
+            exercise_id: exerciseId,
+            set_number: setCounts[exerciseId],
+            repetitions: Number(set.repetitions),
+            weight_lb: Number(set.weight_lb)
+          };
+        })
+      );
+
+      const payload = {
+        workout_date: workoutDate,
+        notes: notes.trim() || null,
+        sets
+      };
+
+      const endpoint = editingId
         ? `/api/workouts/${editingId}`
         : '/api/workouts';
 
       const response = await apiRequest(endpoint, {
-        method: isEditing ? 'PUT' : 'POST',
-        body: JSON.stringify(workoutData)
+        method: editingId ? 'PUT' : 'POST',
+        body: JSON.stringify(payload)
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || 'Failed to save workout');
-        return;
+        throw new Error(data.error || 'Failed to save workout');
       }
 
       setSuccess(
-        isEditing
-          ? 'Workout updated successfully!'
-          : 'Workout saved successfully!'
+        editingId
+          ? 'Workout updated successfully.'
+          : 'Workout saved successfully.'
       );
 
       setRefreshKey(previous => previous + 1);
       resetForm();
+      setActiveView('history');
 
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      setError('Unable to connect to the server');
+      setError(error.message);
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div>
+    <div className="workouts-page">
       <h1>Workouts</h1>
       <p>Log your workouts and view your history.</p>
 
-      <h2>
-        {editingId !== null ? 'Edit Workout' : 'Log Workout'}
-      </h2>
+      <div
+        className="workout-view-tabs"
+        role="group"
+        aria-label="Workout views"
+      >
+        <button
+          type="button"
+          className={`workout-view-tab ${
+            activeView === 'log' ? 'active' : ''
+          }`}
+          aria-pressed={activeView === 'log'}
+          onClick={() => changeView('log')}
+          disabled={saving}
+        >
+          {editingId ? 'Edit Workout' : 'Log Workout'}
+        </button>
+
+        <button
+          type="button"
+          className={`workout-view-tab ${
+            activeView === 'history' ? 'active' : ''
+          }`}
+          aria-pressed={activeView === 'history'}
+          onClick={() => changeView('history')}
+          disabled={saving}
+        >
+          Workout History
+        </button>
+      </div>
 
       {error && (
         <p className="error" role="alert">{error}</p>
@@ -232,155 +334,239 @@ function Workouts() {
         <p className="success" role="status">{success}</p>
       )}
 
-      <form onSubmit={saveWorkout}>
-        <div>
-          <label htmlFor="workoutDate">Workout Date: </label>
-          <input
-            id="workoutDate"
-            type="date"
-            value={workoutDate}
-            onChange={event => setWorkoutDate(event.target.value)}
-            onClick={event => {
-              try {
-                event.currentTarget.showPicker?.();
-              } catch (error) {
-                console.warn('Calendar picker unavailable', error);
-              }
-            }}
-            required
-          />
-        </div>
+      {activeView === 'log' && (
+        <section className="workout-form-card">
+          <h2>{editingId ? 'Edit Workout' : 'Log Workout'}</h2>
 
-        {sets.map((set, index) => {
-          const exercise = exercises.find(
-            item => item.exercise_id === Number(set.exercise_id)
-          );
+          <form className="workout-form" onSubmit={saveWorkout}>
+            <div className="workout-date-field">
+              <label htmlFor="workout-date">Workout Date</label>
 
-          return (
-            <fieldset key={index}>
-              <legend>Entry {index + 1}</legend>
+              <input
+                id="workout-date"
+                type="date"
+                value={workoutDate}
+                onChange={event => setWorkoutDate(event.target.value)}
+                disabled={saving}
+                required
+              />
+            </div>
 
-              <div>
-                <label>Exercise: </label>
-                <select
-                  aria-label={`Exercise for entry ${index + 1}`}
-                  value={set.exercise_id}
-                  onChange={event =>
-                    updateSet(index, 'exercise_id', event.target.value)
-                  }
-                  required
+            {groups.map((group, groupIndex) => {
+              const selectedExercise = exercises.find(
+                exercise =>
+                  String(exercise.exercise_id) === group.exercise_id
+              );
+
+              return (
+                <fieldset
+                  className="workout-exercise-card"
+                  key={group.id}
+                  disabled={saving}
                 >
-                  <option value="">Select an exercise</option>
+                  <legend>Exercise {groupIndex + 1}</legend>
 
-                  {exercises.map(exercise => (
-                    <option
-                      key={exercise.exercise_id}
-                      value={exercise.exercise_id}
-                    >
-                      {exercise.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <div className="workout-exercise-selector">
+                    <div className="workout-field">
+                      <label htmlFor={`exercise-${group.id}`}>
+                        Exercise
+                      </label>
 
-              {exercise && <p>{exercise.load_instructions}</p>}
+                      <select
+                        id={`exercise-${group.id}`}
+                        value={group.exercise_id}
+                        onChange={event =>
+                          updateExercise(group.id, event.target.value)
+                        }
+                        required
+                      >
+                        <option value="">Select an exercise</option>
 
-              <div>
-                <label>Repetitions: </label>
-                <input
-                  aria-label={`Repetitions for entry ${index + 1}`}
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={set.repetitions}
-                  onChange={event =>
-                    updateSet(index, 'repetitions', event.target.value)
-                  }
-                  required
-                />
-              </div>
+                        {exercises.map(exercise => (
+                          <option
+                            key={exercise.exercise_id}
+                            value={exercise.exercise_id}
+                            disabled={groups.some(
+                              other =>
+                                other.id !== group.id &&
+                                other.exercise_id ===
+                                  String(exercise.exercise_id)
+                            )}
+                          >
+                            {exercise.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-              <div>
-                <label>Weight (lbs): </label>
-                <input
-                  aria-label={`Weight for entry ${index + 1}`}
-                  type="number"
-                  min="0"
-                  max="9999.99"
-                  step="0.01"
-                  value={set.weight_lb}
-                  onChange={event =>
-                    updateSet(index, 'weight_lb', event.target.value)
-                  }
-                  required
-                />
+                    {groups.length > 1 && (
+                      <button
+                        type="button"
+                        className="workout-remove-button"
+                        onClick={() => removeExercise(group.id)}
+                      >
+                        Remove Exercise
+                      </button>
+                    )}
+                  </div>
 
-                <div className="weight-controls">
-                  {[-10, -5, -2.5, 2.5, 5, 10].map(amount => (
-                    <button
-                      key={amount}
-                      type="button"
-                      onClick={() => adjustWeight(index, amount)}
-                    >
-                      {amount > 0 ? `+${amount}` : amount}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                  {selectedExercise?.load_instructions && (
+                    <p className="workout-load-instructions">
+                      {selectedExercise.load_instructions}
+                    </p>
+                  )}
 
-              {sets.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeSet(index)}
-                >
-                  Remove Set
-                </button>
-              )}
-            </fieldset>
-          );
-        })}
+                  <div className="workout-set-table-wrapper">
+                    <table className="workout-set-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Set</th>
+                          <th scope="col">Weight (lbs)</th>
+                          <th scope="col">Reps</th>
+                          <th scope="col">Action</th>
+                        </tr>
+                      </thead>
 
-        <button type="button" onClick={addSet}>
-          Add Set
-        </button>
+                      <tbody>
+                        {group.sets.map((set, setIndex) => (
+                          <tr key={set.id}>
+                            <td>{setIndex + 1}</td>
 
-        <div>
-          <label htmlFor="notes">Workout Notes (Optional)</label>
-          <textarea
-            id="notes"
-            value={notes}
-            maxLength={500}
-            onChange={event => setNotes(event.target.value)}
-          />
-        </div>
+                            <td>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                onWheel={event => event.currentTarget.blur()}
+                                min="0"
+                                max="9999.75"
+                                step="0.25"
+                                placeholder="0.00"
+                                aria-label={`Exercise ${groupIndex + 1}, set ${setIndex + 1}, weight in pounds`}
+                                value={set.weight_lb}
+                                onChange={event =>
+                                  updateSet(
+                                    group.id,
+                                    set.id,
+                                    'weight_lb',
+                                    event.target.value
+                                  )
+                                }
+                                required
+                              />
+                            </td>
 
-        <div className="workout-actions">
-          <button type="submit" disabled={saving}>
-            {saving
-              ? 'Saving...'
-              : editingId !== null
-                ? 'Update Workout'
-                : 'Save Workout'}
-          </button>
+                            <td>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                onWheel={event => event.currentTarget.blur()}
+                                min="1"
+                                step="1"
+                                placeholder="0"
+                                aria-label={`Exercise ${groupIndex + 1}, set ${setIndex + 1}, repetitions`}
+                                value={set.repetitions}
+                                onChange={event =>
+                                  updateSet(
+                                    group.id,
+                                    set.id,
+                                    'repetitions',
+                                    event.target.value
+                                  )
+                                }
+                                required
+                              />
+                            </td>
 
-          {editingId !== null && (
+                            <td>
+                              <button
+                                type="button"
+                                className="workout-remove-button"
+                                disabled={group.sets.length === 1}
+                                aria-label={`Remove set ${setIndex + 1} from exercise ${groupIndex + 1}`}
+                                onClick={() =>
+                                  removeSet(group.id, set.id)
+                                }
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="workout-secondary-button"
+                    onClick={() => addSet(group.id)}
+                  >
+                    + Add Set
+                  </button>
+                </fieldset>
+              );
+            })}
+
             <button
               type="button"
-              className="cancel-button"
-              onClick={cancelEdit}
-              disabled={saving}
+              className="workout-secondary-button"
+              onClick={addExercise}
+              disabled={saving || groups.length >= exercises.length}
             >
-              Cancel Edit
+              + Add Exercise
             </button>
-          )}
-        </div>
-      </form>
 
-      <WorkoutHistory
-        refreshKey={refreshKey}
-        onEdit={saving ? undefined : editWorkout}
-        onDelete={handleDelete}
-      />
+            <div className="workout-field">
+              <label htmlFor="workout-notes">
+                Workout Notes (Optional)
+              </label>
+
+              <textarea
+                id="workout-notes"
+                rows="4"
+                maxLength="500"
+                placeholder="Enter your workout notes..."
+                value={notes}
+                onChange={event => setNotes(event.target.value)}
+                disabled={saving}
+              />
+
+              <small>{notes.length}/500 characters</small>
+            </div>
+
+            <div className="workout-actions">
+              <button
+                type="submit"
+                disabled={saving || exercises.length === 0}
+              >
+                {saving
+                  ? 'Saving...'
+                  : editingId
+                    ? 'Update Workout'
+                    : 'Save Workout'}
+              </button>
+
+              <button
+                type="button"
+                className="cancel-button"
+                onClick={cancelWorkout}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {activeView === 'history' && (
+        <WorkoutHistory
+          refreshKey={refreshKey}
+          exercises={exercises}
+          onEdit={saving ? undefined : editWorkout}
+          onDelete={handleDelete}
+        />
+      )}
     </div>
   );
 }
