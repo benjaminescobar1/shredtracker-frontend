@@ -4,7 +4,7 @@ import { apiRequest } from '../services/api';
 import WeightHistoryChart from '../components/WeightHistoryChart';
 import ExerciseVolumeChart from '../components/ExerciseVolumeChart';
 
-function Dashboard() {
+function Dashboard({ user }) {
   const [dashboard, setDashboard] = useState(null);
   const [exercises, setExercises] = useState([]);
   const [selectedExercise, setSelectedExercise] = useState(0);
@@ -98,7 +98,7 @@ function Dashboard() {
 
   return (
     <div className="dashboard-page">
-      <h1>Dashboard</h1>
+      <h1>Welcome back, {user?.username || user?.name || 'Athlete'}!</h1>
       <p>View your fitness progress and goals.</p>
 
       <div className="dashboard-actions">

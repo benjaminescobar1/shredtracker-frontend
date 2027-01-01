@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 
 function Login({ onLogin }) {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +20,10 @@ function Login({ onLogin }) {
     try {
       const response = await apiRequest('/api/session', {
         method: 'POST',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          password
+        })
       });
 
       const data = await response.json();
@@ -30,7 +33,13 @@ function Login({ onLogin }) {
         return;
       }
 
-      onLogin();
+      const sessionActive = await onLogin();
+
+      if (!sessionActive) {
+        setError('Unable to verify your session. Please try again.');
+        return;
+      }
+
       navigate('/');
 
     } catch (error) {
@@ -49,12 +58,15 @@ function Login({ onLogin }) {
 
       <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="email">Email</label>
+          <label htmlFor="identifier">Username or Email</label>
           <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            id="identifier"
+            type="text"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
           />
         </div>
