@@ -8,42 +8,63 @@ import Workouts from './pages/Workouts';
 import WeightTracking from './pages/WeightTracking';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Profile from './pages/Profile';
+import AccountSettings from './pages/AccountSettings';
+import ProfileMenu from './components/ProfileMenu';
 
 function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const isAuthenticated = Boolean(user);
   const logoutDialog = useRef(null);
 
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const response = await apiRequest('/api/session');
-        setIsAuthenticated(response.ok);
-      } catch (error) {
-        setIsAuthenticated(false);
-      } finally {
-        setLoading(false);
-      }
-    }
+  async function checkSession() {
+    try {
+      const response = await apiRequest('/api/session');
 
+      if (!response.ok) {
+        setUser(null);
+        return false;
+      }
+
+      const data = await response.json();
+
+      setUser({
+        user_id: data.user_id,
+        name: data.name,
+        username: data.username,
+        email: data.email
+      });
+
+      return true;
+    } catch (error) {
+      setUser(null);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
     checkSession();
   }, []);
 
-  // Open the logout confirmation popup
+  function handleAccountUpdated(updatedUser) {
+    setUser(updatedUser);
+  }
+
   function openLogoutDialog() {
     setError('');
     logoutDialog.current?.showModal();
   }
 
-  // Cancel logout
   function cancelLogout() {
     logoutDialog.current?.close();
   }
 
-  // End the session after confirmation
   async function handleLogout() {
     setError('');
     setLoggingOut(true);
@@ -59,7 +80,8 @@ function App() {
       }
 
       logoutDialog.current?.close();
-      setIsAuthenticated(false);
+      setUser(null);
+
     } catch (error) {
       setError('Unable to connect to the server');
     } finally {
@@ -74,15 +96,23 @@ function App() {
   return (
     <div>
       <header>
-        <h1>ShredTracker</h1>
+        <div className="header-top">
+          <h1>ShredTracker</h1>
+
+          {isAuthenticated && (
+            <ProfileMenu
+              user={user}
+              onLogout={openLogoutDialog}
+            />
+          )}
+        </div>
 
         <nav>
           {isAuthenticated ? (
             <>
               <NavLink to="/">Dashboard</NavLink> |{' '}
               <NavLink to="/workouts">Workouts</NavLink> |{' '}
-              <NavLink to="/weight">Weight Tracking</NavLink> |{' '}
-              <button onClick={openLogoutDialog}>Logout</button>
+              <NavLink to="/weight">Weight Tracking</NavLink>
             </>
           ) : (
             <>
@@ -101,7 +131,7 @@ function App() {
             path="/"
             element={
               isAuthenticated
-                ? <Dashboard />
+                ? <Dashboard user={user} />
                 : <Navigate to="/login" replace />
             }
           />
@@ -125,11 +155,34 @@ function App() {
           />
 
           <Route
+            path="/profile"
+            element={
+              isAuthenticated
+                ? <Profile user={user} />
+                : <Navigate to="/login" replace />
+            }
+          />
+
+          <Route
+            path="/account-settings"
+            element={
+              isAuthenticated
+                ? (
+                  <AccountSettings
+                    user={user}
+                    onAccountUpdated={handleAccountUpdated}
+                  />
+                )
+                : <Navigate to="/login" replace />
+            }
+          />
+
+          <Route
             path="/login"
             element={
               isAuthenticated
                 ? <Navigate to="/" replace />
-                : <Login onLogin={() => setIsAuthenticated(true)} />
+                : <Login onLogin={checkSession} />
             }
           />
 
