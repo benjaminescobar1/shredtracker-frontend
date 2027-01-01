@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Profile from './pages/Profile';
 import AccountSettings from './pages/AccountSettings';
+import ChangePassword from './pages/ChangePassword';
 import ProfileMenu from './components/ProfileMenu';
 
 function App() {
@@ -40,9 +41,11 @@ function App() {
       });
 
       return true;
+
     } catch (error) {
       setUser(null);
       return false;
+
     } finally {
       setLoading(false);
     }
@@ -54,6 +57,11 @@ function App() {
 
   function handleAccountUpdated(updatedUser) {
     setUser(updatedUser);
+  }
+
+  function handlePasswordChanged() {
+    setError('');
+    setUser(null);
   }
 
   function openLogoutDialog() {
@@ -84,6 +92,7 @@ function App() {
 
     } catch (error) {
       setError('Unable to connect to the server');
+
     } finally {
       setLoggingOut(false);
     }
@@ -110,13 +119,16 @@ function App() {
         <nav>
           {isAuthenticated ? (
             <>
-              <NavLink to="/">Dashboard</NavLink> |{' '}
-              <NavLink to="/workouts">Workouts</NavLink> |{' '}
+              <NavLink to="/">Dashboard</NavLink>
+              {' | '}
+              <NavLink to="/workouts">Workouts</NavLink>
+              {' | '}
               <NavLink to="/weight">Weight Tracking</NavLink>
             </>
           ) : (
             <>
-              <NavLink to="/login">Login</NavLink> |{' '}
+              <NavLink to="/login">Login</NavLink>
+              {' | '}
               <NavLink to="/register">Register</NavLink>
             </>
           )}
@@ -178,6 +190,19 @@ function App() {
           />
 
           <Route
+            path="/change-password"
+            element={
+              isAuthenticated
+                ? (
+                  <ChangePassword
+                    onPasswordChanged={handlePasswordChanged}
+                  />
+                )
+                : <Navigate to="/login" replace />
+            }
+          />
+
+          <Route
             path="/login"
             element={
               isAuthenticated
@@ -203,9 +228,7 @@ function App() {
         aria-labelledby="logout-title"
         aria-describedby="logout-description"
         onCancel={(event) => {
-          if (loggingOut) {
-            event.preventDefault();
-          }
+          if (loggingOut) event.preventDefault();
         }}
       >
         <h2 id="logout-title">Confirm Logout</h2>

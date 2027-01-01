@@ -2336,3 +2336,62 @@ input[type="number"] {
     text-align: center;
   }
 }
+
+
+/* ========================================
+   Change Password
+======================================== */
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 80px;
+  box-sizing: border-box;
+}
+
+.password-input-wrapper .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: auto;
+  margin: 0;
+  padding: 6px 12px;
+  background: transparent;
+  color: #2457c5;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-input-wrapper .password-toggle:hover {
+  background: #eff6ff;
+}
+
+.password-input-wrapper .password-toggle:focus-visible {
+  outline: 2px solid #2457c5;
+  outline-offset: 2px;
+}
+
+.password-security-notice {
+  padding: 14px 16px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: #1e40af;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 480px) {
+  .password-security-notice {
+    font-size: 13px;
+    padding: 12px;
+  }
+}
