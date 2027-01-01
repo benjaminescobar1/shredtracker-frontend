@@ -6,14 +6,17 @@ function ProfileMenu({ user, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
-
   const navigate = useNavigate();
 
-  const displayName = user?.username || user?.name || 'Athlete';
+  const displayName =
+    user?.username || user?.name || 'Athlete';
 
   useEffect(() => {
     function handleOutsideClick(event) {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target)
+      ) {
         setIsOpen(false);
       }
     }
@@ -73,7 +76,10 @@ function ProfileMenu({ user, onLogout }) {
       </button>
 
       {isOpen && (
-        <div className="profile-dropdown" id="profile-dropdown">
+        <div
+          className="profile-dropdown"
+          id="profile-dropdown"
+        >
           <div className="profile-dropdown-user">
             <strong>{displayName}</strong>
             <small>{user?.email}</small>
@@ -93,7 +99,10 @@ function ProfileMenu({ user, onLogout }) {
             Account Settings
           </button>
 
-          <button type="button" disabled>
+          <button
+            type="button"
+            onClick={() => handleNavigation('/change-password')}
+          >
             Change Password
           </button>
 

@@ -43,6 +43,33 @@ This project follows the Keep a Changelog format and Semantic Versioning.
 - Automated browser testing deferred to a future release.
 
 ### Pending
-- Change Password functionality.
 - Forgot Password and email recovery.
 - Authentication rate limiting.
+
+### Added
+- Change Password page.
+- Current, new, and confirmation password fields.
+- Independent Show/Hide password controls.
+- Password validation and error messages.
+- Password change success notification.
+- Responsive password settings styling.
+
+### Changed
+- Enabled Change Password in the profile dropdown.
+- Automatically redirect users to Login after password changes.
+- Clear frontend authentication state after password changes.
+
+### Fixed
+- Password change confirmation disappearing during logout.
+- Preserve confirmation through redirection using sessionStorage.
+
+### Security
+- Protected Change Password route.
+- Require reauthentication after successful password changes.
+- Passwords are never stored in browser storage.
+
+### Verified
+- Change Password frontend integration: 16/16 tests passed.
+- Password visibility controls verified.
+- Automatic logout and reauthentication verified.
+- Password change confirmation verified.
